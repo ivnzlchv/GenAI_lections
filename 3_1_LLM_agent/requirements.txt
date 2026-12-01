@@ -6,3 +6,5 @@ pytest
 pypdf
 pdfplumber
 phonenumbers
+youtube-transcript-api>=1.2,<2
+pytest-cov

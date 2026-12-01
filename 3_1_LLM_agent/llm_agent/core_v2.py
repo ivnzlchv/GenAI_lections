@@ -10,6 +10,7 @@ from .tool_calculator import CalculatorTool
 from .tool_websearch import WebSearchTool
 from .tool_pdfinfo import PDFInfoTool
 from .tool_phone_number import PhoneNumberTool
+from .tool_youtube_transcript import YoutubeTranscriptTool
 
 class LLMAgent:
     """
@@ -47,6 +48,7 @@ class LLMAgent:
             "web_search": WebSearchTool(),
             "pdf_info": PDFInfoTool(),
             "phone_number": PhoneNumberTool(),
+            "youtube_transcript": YoutubeTranscriptTool(base_url=ollama_base_url, model=ollama_model),
         }
         self.conversation_history = []
     
@@ -74,7 +76,7 @@ class LLMAgent:
             headers["Content-Type"] = "application/json"
         
         try:
-            response = requests.post(self.url, json=payload, headers=headers)
+            response = requests.post(self.url, json=payload, headers=headers, timeout=180)
             response.raise_for_status()
             return response.json()
         except requests.exceptions.RequestException as e:
@@ -89,6 +91,7 @@ class LLMAgent:
         system_prompt = f"""
         You are a helpful AI planning assistant. Analyze the user's request and decide if you need to use any tools.
         Available tools:
+        - **youtube_transcript**: Fetch and summarize a YouTube video; pass only its URL or video ID.
         - **calculator**: For any math-related questions (numbers, calculations). Use it with the full expression.
         - **web_search**: For finding any information about the real world (current events, facts, definitions). Use it with the user's question or a clear search query. USE ONLY RUSSIAN LANGUAGE QUERIES in this tool.
         - **pdf_info**: For extracting information from PDF files (metadata, page count, text content). Use it with a local file path or a URL to a PDF file.
@@ -167,6 +170,9 @@ class LLMAgent:
 
     def _fallback_plan(self, query: str) -> List[Dict]:
         """Выбирает очевидный инструмент, если малая LLM вернула неверный план."""
+        video = re.search(r'https?://(?:www\.|m\.)?(?:youtube\.com|youtu\.be)/[^\s]+', query)
+        if video:
+            return [{"action": "youtube_transcript", "input": video.group().rstrip(".,!?")}]
         lowered_query = query.lower()
 
         phone_match = re.search(r"\+?[\d\s()\-]{7,}", query)
@@ -245,6 +251,7 @@ class LLMAgent:
         """
         print(f"Агент анализирует ваш запрос... (Режим: {'локальный Ollama' if self.local else 'OpenRouter'})")
         
+        self.conversation_history = []
         # --- Шаг 1: Планирование ---
         plan = self._fallback_plan(query)
 
@@ -294,7 +301,7 @@ class LLMAgent:
         # Детерминированные инструменты уже сформировали точный ответ. Повторная
         # генерация малой LLM может исказить число или нормализованный телефон.
         if tool_results and all(
-            name in {"calculator", "phone_number"} for name, _ in tool_results
+            name in {"calculator", "phone_number", "youtube_transcript"} for name, _ in tool_results
         ):
             return "\n".join(result for _, result in tool_results)
 

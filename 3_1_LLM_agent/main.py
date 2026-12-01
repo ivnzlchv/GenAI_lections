@@ -4,7 +4,7 @@ from llm_agent.core_v2 import LLMAgent
 
 def main():
     """Основная функция для запуска агента."""
-    print("Простой LLM-агент с инструментами, включая проверку телефонов")
+    print("Простой LLM-агент с калькулятором, поиском и пересказом YouTube")
     print("-" * 70)
 
     #agent = LLMAgent(model = "qwen/qwen3-next-80b-a3b-instruct:free")
@@ -17,7 +17,7 @@ def main():
     # Примеры запросов
     # query = "Сколько будет (5 + 3) * 2?"
     # query = "Какая погода в Москве?"
-    query = "Проверь и нормализуй номер 8 (912) 345-67-89"
+    query = "Кратко перескажи видео https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 
     print(f"Ваш запрос: {query}")
     print("-" * 70)
